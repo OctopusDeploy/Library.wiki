@@ -20,9 +20,7 @@ function Test-ForAzCLI() {
     $oldPreference = $ErrorActionPreference
     $ErrorActionPreference = "Stop"
     try {
-        if (Get-Command "az") {
-            return $True
-        }
+        return Get-Command "az"
     }
     catch {
         return $false
