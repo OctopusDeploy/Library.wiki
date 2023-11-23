@@ -154,3 +154,7 @@ function Format-StringAsNullOrTrimmed {
     return $input.Trim()
 }
 ```
+
+# Prefer [string]::IsNullOrWhiteSpace()
+
+Most scripts treat `$null`, empty strings, and whitespace strings as falsy. Unless you have a specific need to distinguish between these types of strings, prefer the use of the `[string]::IsNullOrWhiteSpace()` check over checks like `$myString -eq ""` or `$myString -eq $null`.
