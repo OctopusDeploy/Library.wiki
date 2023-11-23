@@ -158,3 +158,12 @@ function Format-StringAsNullOrTrimmed {
 # Prefer [string]::IsNullOrWhiteSpace()
 
 Most scripts treat `$null`, empty strings, and whitespace strings as falsy. Unless you have a specific need to distinguish between these types of strings, prefer the use of the `[string]::IsNullOrWhiteSpace()` check over checks like `$myString -eq ""` or `$myString -eq $null`.
+
+# Note output variables in the log
+
+When a step creates output variables, print them to the log. This makes it easy to copy and paste the correct syntax:
+
+```
+$StepName = $OctopusParameters["Octopus.Step.Name"]
+Write-Host "Created output variable: ##{Octopus.Action[$StepName].Output.AppSettingsJson}"
+```
