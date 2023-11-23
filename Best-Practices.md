@@ -1,6 +1,8 @@
 This page is a collection of  common snippets and practices to apply to Powershell step templates.
 
-# Validate properties
+# Powershell
+
+## Validate properties
 
 The properties defined against a step template have limited ability to define validation rules, so the scripts should validate these parameters before running any other logic.
 
@@ -11,7 +13,7 @@ if ([string]::IsNullOrWhiteSpace($global:AzureAppConfigRetrievalMethod)) {
 }
 ```
 
-# Test CLI tools exist
+## Test CLI tools exist
 
 The script should validate that any required CLI tools are available:
 
@@ -31,7 +33,7 @@ function Test-ForAzCLI() {
 }
 ```
 
-# Capturing stderr rather than printing errors
+## Capturing stderr rather than printing errors
 
 Octopus prints all text stream to stderr as an error. This is arguably not the correct implementation, but isn't likely to be changed.
 This function allows a command to be run capturing all the output as a string:
@@ -123,7 +125,7 @@ function Write-Results
 
 ```
 
-# Detecting OS
+## Detecting OS
 
 Only later versions of PowerShell exposed variables `$IsWindows` and `$IsLinux`. This polyfill makes those variables available for all scripts:
 
@@ -135,7 +137,7 @@ if ($null -eq $IsWindows) {
 }
 ```
 
-# Triming null strings
+## Triming null strings
 
 Sometimes you want a trimmed string, or null if the string was null, because `$null.Trim()` will throw an error:
 
@@ -155,11 +157,11 @@ function Format-StringAsNullOrTrimmed {
 }
 ```
 
-# Prefer [string]::IsNullOrWhiteSpace()
+## Prefer [string]::IsNullOrWhiteSpace()
 
 Most scripts treat `$null`, empty strings, and whitespace strings as falsy. Unless you have a specific need to distinguish between these types of strings, prefer the use of the `[string]::IsNullOrWhiteSpace()` check over checks like `$myString -eq ""` or `$myString -eq $null`.
 
-# Note output variables in the log
+## Note output variables in the log
 
 When a step creates output variables, print them to the log. This makes it easy to copy and paste the correct syntax:
 
