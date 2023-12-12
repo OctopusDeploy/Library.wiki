@@ -10,7 +10,7 @@ rm -rf Library
 git clone https://github.com/OctopusDeploy/Library.git
 cd Library
 
-syntax=$(jq -r '.Properties."Octopus.Action.Script.Syntax"' step-templates/${templateName}.json)
+syntax=$(jq -r '.Properties."Octopus.Action.Script.Syntax"' step-templates/$2.json)
 
 case $syntax in
 
