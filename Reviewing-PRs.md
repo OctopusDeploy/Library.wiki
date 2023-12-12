@@ -10,8 +10,6 @@ rm -rf Library
 git clone https://github.com/OctopusDeploy/Library.git
 cd Library
 
-templateName="liquibase-run-command"
-
 syntax=$(jq -r '.Properties."Octopus.Action.Script.Syntax"' step-templates/${templateName}.json)
 
 case $syntax in
