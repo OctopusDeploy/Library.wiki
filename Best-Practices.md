@@ -169,3 +169,68 @@ When a step creates output variables, print them to the log. This makes it easy 
 $StepName = $OctopusParameters["Octopus.Step.Name"]
 Write-Host "Created output variable: ##{Octopus.Action[$StepName].Output.AppSettingsJson}"
 ```
+
+## Downloading GitHub Releases
+
+`Get-LatestVersionDownloadUrl` can be used to find the URL to download the latest release assets from a GitHub repo:
+
+```
+# Gets download url of latest release with an asset
+Function Get-LatestVersionDownloadUrl {
+    # Define parameters
+    param(
+        $Repository,
+        $Version
+    )
+    
+    # Define local variables
+    $releases = "https://api.github.com/repos/$Repository/releases"
+    
+    # Get latest version
+    Write-Host "Determining latest release of $Repository ..."
+    
+    $tags = (Invoke-WebRequest $releases -UseBasicParsing | ConvertFrom-Json)
+    
+    if ($null -ne $Version) {
+        # Get specific version
+        $tags = ($tags | Where-Object { $_.name.EndsWith($Version) })
+
+        # Check to see if nothing was returned
+        if ($null -eq $tags) {
+            # Not found
+            Write-Host "No release found matching version $Version, getting highest version using Major.Minor syntax..."
+
+            # Get the tags
+            $tags = (Invoke-WebRequest $releases -UseBasicParsing | ConvertFrom-Json)
+
+            # Parse the version number into a version object
+            $parsedVersion = [System.Version]::Parse($Version)
+            $partialVersion = "$($parsedVersion.Major).$($parsedVersion.Minor)"
+            
+            # Filter tags to ones matching only Major.Minor of version specified
+            $tags = ($tags | Where-Object { $_.name.Contains("$partialVersion.") -and $_.draft -eq $false })
+            
+            # Grab the latest
+            if ($null -eq $tags)
+            {
+            	# decrement minor version
+                $minorVersion = [int]$parsedVersion.Minor
+                $minorVersion --
+                
+                # return the urls
+                return (Get-LatestVersionDownloadUrl -Repository $Repository -Version "$($parsedVersion.Major).$($minorVersion)")
+            }
+        }
+    }
+
+    # Find the latest version with a downloadable asset
+    foreach ($tag in $tags) {
+        if ($tag.assets.Count -gt 0) {
+            return $tag.assets.browser_download_url
+        }
+    }
+
+    # Return the version
+    return $null
+}
+```
