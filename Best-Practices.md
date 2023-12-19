@@ -234,3 +234,28 @@ Function Get-LatestVersionDownloadUrl {
     return $null
 }
 ```
+
+# Python
+
+## Fix SSL issues on Windows
+
+This function fixes the `<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>` error on Windows:
+
+```python
+def fix_ssl():
+    # https://stackoverflow.com/a/63877194
+    if platform.system() == 'Windows':
+        try:
+            from urllib.request import HTTPSHandler
+    
+            context = ssl.SSLContext(ssl.PROTOCOL_SSLv23)
+            context.options |= ssl.OP_NO_SSLv2
+            context.verify_mode = ssl.CERT_REQUIRED
+            context.load_verify_locations(certifi.where(), None)
+            https_handler = HTTPSHandler(context=context, check_hostname=True)
+            opener = urllib.request.build_opener(https_handler)
+        except ImportError:
+            opener = urllib.request.build_opener()
+    
+        urllib.request.install_opener(opener)
+```
