@@ -259,3 +259,72 @@ def fix_ssl():
     
         urllib.request.install_opener(opener)
 ```
+
+## Polyfill to run scripts locally
+
+```python
+# If this script is not being run as part of an Octopus step, return variables from environment variables.
+# Periods are replaced with underscores, and the variable name is converted to uppercase
+if 'get_octopusvariable' not in globals():
+    def get_octopusvariable(variable):
+        return os.environ[re.sub('\\.', '_', variable.upper())]
+
+# If this script is not being run as part of an Octopus step, print directly to std out.
+if 'printverbose' not in globals():
+    def printverbose(msg):
+        print(msg)
+```
+
+## Get variable and silently fail
+
+```python
+def get_octopusvariable_quiet(variable):
+    """
+    Gets an octopus variable, or an empty string if it does not exist.
+    :param variable: The variable name
+    :return: The variable value, or an empty string if the variable does not exist
+    """
+    try:
+        return get_octopusvariable(variable)
+    except:
+        return ''
+```
+
+## Print without ANSI codes
+
+```python
+def printverbose_noansi(output):
+    """
+    Strip ANSI color codes and print the output as verbose
+    :param output: The output to print
+    """
+    output_no_ansi = re.sub(r'\x1b\[[0-9;]*m', '', output)
+    printverbose(output_no_ansi)
+```
+
+## Run executables
+
+```python
+def execute(args, cwd=None, env=None, print_args=None, print_output=printverbose_noansi):
+    """
+        The execute method provides the ability to execute external processes while capturing and returning the
+        output to std err and std out and exit code.
+    """
+    process = subprocess.Popen(args,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE,
+                               text=True,
+                               cwd=cwd,
+                               env=env)
+    stdout, stderr = process.communicate()
+    retcode = process.returncode
+
+    if print_args is not None:
+        print_output(' '.join(args))
+
+    if print_output is not None:
+        print_output(stdout)
+        print_output(stderr)
+
+    return stdout, stderr, retcode
+```
