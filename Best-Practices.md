@@ -1,4 +1,4 @@
-This page is a collection of  common snippets and practices to apply to Powershell step templates.
+This page is a collection of  common snippets and practices to apply to step templates.
 
 # Powershell
 
