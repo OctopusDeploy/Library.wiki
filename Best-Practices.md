@@ -39,7 +39,7 @@ Octopus prints all text stream to stderr as an error. This is arguably not the c
 This function allows a command to be run capturing all the output as a string:
 
 ```
-$global:stdOut = [System.Text.StringBuilder]::new()
+$global:stdErr = [System.Text.StringBuilder]::new()
 $global:myprocessrunning = $true
 
 Function Invoke-CustomCommand
@@ -51,7 +51,7 @@ Function Invoke-CustomCommand
         $path = @()
     )
 
-    $global:stdOut.Clear()
+    $global:stdErr.Clear()
     $global:myprocessrunning = $true
 
     $path += $env:PATH
