@@ -39,6 +39,9 @@ Octopus prints all text stream to stderr as an error. This is arguably not the c
 This function allows a command to be run capturing all the output as a string:
 
 ```
+$global:stdOut = [System.Text.StringBuilder]::new()
+$global:myprocessrunning = $true
+
 Function Invoke-CustomCommand
 {
     Param (
@@ -48,6 +51,9 @@ Function Invoke-CustomCommand
         $path = @()
     )
 
+    $global:stdOut.Clear()
+    $global:myprocessrunning = $true
+
     $path += $env:PATH
     $newPath = $path -join [IO.Path]::PathSeparator
 
@@ -56,57 +62,56 @@ Function Invoke-CustomCommand
     $pinfo.WorkingDirectory = $workingDir
     $pinfo.RedirectStandardError = $true
     $pinfo.RedirectStandardOutput = $true
+    $pinfo.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $pinfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
     $pinfo.UseShellExecute = $false
     $pinfo.Arguments = $commandArguments
     $pinfo.EnvironmentVariables["PATH"] = $newPath
     $p = New-Object System.Diagnostics.Process
+
+    # https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.standardoutput
+    # Reading from one stream must be async
+    # We read the error stream, because events can be handled out of order,
+    # and it is better to have this happen with debug output
+    Register-ObjectEvent -InputObject $p -EventName "ErrorDataReceived" -Action {
+        $global:stdErr.AppendLine($EventArgs.Data)
+    } | Out-Null
+
+    # We must wait for the Exited event rather than WaitForExit()
+    # because WaitForExit() can result in events being missed
+    # https://stackoverflow.com/questions/13113624/captured-output-of-command-run-by-powershell-is-sometimes-incomplete
+    Register-ObjectEvent -InputObject $p -EventName "Exited" -action {
+        $global:myprocessrunning = $false
+    } | Out-Null
+
     $p.StartInfo = $pinfo
     $p.Start() | Out-Null
 
-    # Capture output during process execution so we don't hang
-    # if there is too much output.
-    # Microsoft documents a C# solution here:
-    # https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.redirectstandardoutput?view=net-7.0&redirectedfrom=MSDN#remarks
-    # This code is based on https://stackoverflow.com/a/74748844
-    $stdOut = [System.Text.StringBuilder]::new()
-    $stdErr = [System.Text.StringBuilder]::new()
-    do
-    {
-        if (!$p.StandardOutput.EndOfStream)
-        {
-            $stdOut.AppendLine($p.StandardOutput.ReadLine())
-        }
-        if (!$p.StandardError.EndOfStream)
-        {
-            $stdErr.AppendLine($p.StandardError.ReadLine())
-        }
+    $p.BeginErrorReadLine()
 
-        Start-Sleep -Milliseconds 10
-    }
-    while (-not $p.HasExited)
-
-    # Capture any standard output generated between our last poll and process end.
-    while (!$p.StandardOutput.EndOfStream)
+    # Wait 10 minutes before forcibly killing the process
+    $processTimeout = 3000 * 60 * 10
+    while (($global:myprocessrunning -eq $true) -and ($processTimeout -gt 0))
     {
-        $stdOut.AppendLine($p.StandardOutput.ReadLine())
+        # We must use lots of shorts sleeps rather than a single long one otherwise events are not processed
+        $processTimeout -= 50
+        Start-Sleep -m 50
     }
 
-    # Capture any error output generated between our last poll and process end.
-    while (!$p.StandardError.EndOfStream)
-    {
-        $stdErr.AppendLine($p.StandardError.ReadLine())
-    }
+    $output = $p.StandardOutput.ReadToEnd()
 
-    $p.WaitForExit()
+    if ($processTimeout -le 0)
+    {
+        $p.Kill()
+    }
 
     $executionResults = [pscustomobject]@{
-        StdOut = $stdOut.ToString()
-        StdErr = $stdErr.ToString()
+        StdOut = $output
+        StdErr = $global:stdErr.ToString()
         ExitCode = $p.ExitCode
     }
 
     return $executionResults
-
 }
 
 function Write-Results
